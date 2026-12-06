@@ -8,7 +8,8 @@ Any change to a path, field or status code must be announced to the team before 
 - Format: JSON (`Content-Type: application/json`), except the QR image (PNG).
 - IDs: `booking_id` is an integer, `ticket_id` is a UUID string.
 - The QR code contains only the `ticket_id` text. Scanning it gives the value to send to `POST /validate`.
-- Every service exposes `GET /health`, used by Docker healthchecks and Kubernetes probes.
+- Every service exposes `GET /health` (liveness: the process answers, no database call) and `GET /ready` (readiness: the database answers). Use `/health` for Kubernetes `livenessProbe` and `/ready` for `readinessProbe`.
+- If the database is unreachable, any endpoint that needs it answers `503 {"detail": "Database unavailable"}` and recovers by itself when the database is back.
 - Interactive documentation (Swagger): `http://<host>:<port>/docs`.
 
 ## Booking Service – port 8000
@@ -20,6 +21,7 @@ Any change to a path, field or status code must be announced to the team before 
 | GET | `/tickets/{ticket_id}` | Read ticket status (used by the Validation Service) | 200 | 404 unknown ticket |
 | GET | `/tickets/{ticket_id}/qr` | QR code image of the ticket | 200 `image/png` | 404 unknown ticket |
 | GET | `/health` | Liveness check | 200 | – |
+| GET | `/ready` | Readiness check (database reachable) | 200 | 503 database unavailable |
 
 ### POST /bookings
 
@@ -84,6 +86,7 @@ Response `200`:
 | GET | `/validations` | List validation records | 200 | – |
 | GET | `/stats` | Counters for monitoring | 200 | – |
 | GET | `/health` | Liveness check | 200 | – |
+| GET | `/ready` | Readiness check (database reachable) | 200 | 503 database unavailable |
 
 ### POST /validate
 
@@ -118,6 +121,8 @@ Response `409`:
 { "total_validations": 42, "rejected": 3 }
 ```
 
+`total_validations` comes from the database. `rejected` (unknown or already used scans) is counted in memory by each instance and restarts at 0 when the container or pod restarts.
+
 ## Database fields the services expect (to confirm with Student 2)
 
 | Table | Columns used by the services |
@@ -141,3 +146,20 @@ Response `409`:
 
 - Booking Service: `uvicorn app.main:app --host 0.0.0.0 --port 8000` (working directory `booking-service/`)
 - Validation Service: `uvicorn app.main:app --host 0.0.0.0 --port 8001` (working directory `validation-service/`)
+
+## Confirmed for integration (Student 1, 6 Dec 2026)
+
+Tested end to end with `docker compose up --build` on `dev`.
+
+| Item | Booking Service | Validation Service |
+|---|---|---|
+| Container port | 8000 | 8001 |
+| Liveness probe | `GET /health` | `GET /health` |
+| Readiness probe | `GET /ready` | `GET /ready` |
+| Env vars | `DB_HOST DB_PORT DB_NAME DB_USER DB_PASSWORD` | same + `BOOKING_SERVICE_URL` |
+| Value in Compose and Kubernetes | – | `BOOKING_SERVICE_URL=http://booking-service:8000` |
+| Start command | `uvicorn app.main:app --host 0.0.0.0 --port 8000` | `uvicorn app.main:app --host 0.0.0.0 --port 8001` |
+| Tests (no database needed) | `cd booking-service && pytest` | `cd validation-service && pytest` |
+
+`VALIDATION_SERVICE_URL`, listed in `docs/contract.md`, is not read by any service: nothing calls the Validation Service internally.
+The Kubernetes Service names must be `booking-service`, `validation-service` and `db` so these values work unchanged.
