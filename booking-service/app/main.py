@@ -4,7 +4,9 @@ Endpoints are defined in docs/api-contract.md.
 """
 from uuid import UUID
 
-from fastapi import FastAPI, HTTPException, Response, status
+import psycopg
+from fastapi import FastAPI, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 
 from app.db import get_connection
 from app.qr import ticket_qr_png
@@ -12,15 +14,29 @@ from app.schemas import BookingCreate, BookingCreated, BookingOut, TicketOut
 
 app = FastAPI(
     title="Smart Transit – Booking Service",
-    version="0.2.0",
+    version="0.3.0",
     description="Creates passenger bookings and QR tickets.",
 )
+
+
+@app.exception_handler(psycopg.OperationalError)
+def database_unavailable(request: Request, exc: psycopg.OperationalError) -> JSONResponse:
+    """Database down or unreachable: answer 503 instead of a bare 500."""
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
 
 
 @app.get("/health", tags=["health"])
 def health() -> dict:
     """Liveness check used by Docker and Kubernetes. Does not touch the database."""
     return {"status": "ok", "service": "booking-service"}
+
+
+@app.get("/ready", tags=["health"])
+def ready() -> dict:
+    """Readiness check: the service can reach the database (Kubernetes readinessProbe)."""
+    with get_connection() as conn:
+        conn.execute("SELECT 1")
+    return {"status": "ready", "service": "booking-service"}
 
 
 @app.post("/bookings", response_model=BookingCreated, status_code=status.HTTP_201_CREATED, tags=["bookings"])
