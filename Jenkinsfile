@@ -2,22 +2,27 @@ pipeline {
     agent any
 
     stages {
-        stage('Checkout') {
+        stage('Test Booking') {
             steps {
-                echo 'Checking out Smart-Transit project'
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE/booking-service:/app" \
+                      -w /app \
+                      python:3.12-slim \
+                      sh -c "pip install --no-cache-dir -r requirements.txt && pytest -v"
+                '''
             }
         }
 
-        stage('Build') {
+        stage('Test Validation') {
             steps {
-                echo 'Preparing Booking Service'
-                echo 'Preparing Validation Service'
-            }
-        }
-
-        stage('Test') {
-            steps {
-                echo 'Running Smart-Transit tests'
+                sh '''
+                    docker run --rm \
+                      -v "$WORKSPACE/validation-service:/app" \
+                      -w /app \
+                      python:3.12-slim \
+                      sh -c "pip install --no-cache-dir -r requirements.txt && pytest -v"
+                '''
             }
         }
     }
