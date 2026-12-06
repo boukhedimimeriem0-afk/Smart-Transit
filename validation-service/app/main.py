@@ -6,7 +6,7 @@ import threading
 from uuid import UUID
 
 import psycopg
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
 from app.booking_client import BookingServiceUnavailable, fetch_ticket
@@ -15,7 +15,7 @@ from app.schemas import StatsOut, ValidateRequest, ValidationOut
 
 app = FastAPI(
     title="Smart Transit – Validation Service",
-    version="0.1.0",
+    version="0.2.0",
     description="Validates QR tickets and prevents a ticket from being used twice.",
 )
 
@@ -36,10 +36,24 @@ def _reject(ticket_id: UUID, status_code: int, reason: str) -> JSONResponse:
     )
 
 
+@app.exception_handler(psycopg.OperationalError)
+def database_unavailable(request: Request, exc: psycopg.OperationalError) -> JSONResponse:
+    """Database down or unreachable: answer 503 instead of a bare 500."""
+    return JSONResponse(status_code=503, content={"detail": "Database unavailable"})
+
+
 @app.get("/health", tags=["health"])
 def health() -> dict:
     """Liveness check used by Docker and Kubernetes. Does not touch the database."""
     return {"status": "ok", "service": "validation-service"}
+
+
+@app.get("/ready", tags=["health"])
+def ready() -> dict:
+    """Readiness check: the service can reach the database (Kubernetes readinessProbe)."""
+    with get_connection() as conn:
+        conn.execute("SELECT 1")
+    return {"status": "ready", "service": "validation-service"}
 
 
 @app.post(
