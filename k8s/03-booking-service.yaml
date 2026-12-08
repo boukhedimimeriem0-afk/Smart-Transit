@@ -1,0 +1,83 @@
+# Booking Service: bookings, tickets and QR codes (port 8000).
+# Probes follow docs/api-contract.md: /health = liveness, /ready = readiness (database reachable).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: booking-service
+  namespace: smart-transit
+  labels:
+    app: booking-service
+    app.kubernetes.io/part-of: smart-transit
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: booking-service
+  template:
+    metadata:
+      labels:
+        app: booking-service
+        app.kubernetes.io/part-of: smart-transit
+    spec:
+      containers:
+        - name: booking-service
+          # Name and tag are set in kustomization.yaml (images:).
+          image: booking-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: smart-transit-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smart-transit-db
+                  key: DB_PASSWORD
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: booking-service
+  namespace: smart-transit
+  labels:
+    app: booking-service
+    app.kubernetes.io/part-of: smart-transit
+spec:
+  type: NodePort
+  selector:
+    app: booking-service
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+      nodePort: 30080

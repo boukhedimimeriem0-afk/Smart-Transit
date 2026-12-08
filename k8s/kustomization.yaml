@@ -1,0 +1,23 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+# Applied by deploy.sh (`kubectl apply -k k8s/`), after it has created
+# the Secret "smart-transit-db" and the ConfigMap "db-init" (from db/init.sql).
+resources:
+  - 00-namespace.yaml
+  - 01-configmap.yaml
+  - 02-postgres.yaml
+  - 03-booking-service.yaml
+  - 04-validation-service.yaml
+  - 05-hpa.yaml
+
+# Image names and tags. Local Minikube: images built inside Minikube (tag "local").
+# Jenkins / Docker Hub: deploy.sh overrides them with IMAGE_PREFIX and IMAGE_TAG,
+# e.g. IMAGE_PREFIX=<dockerhub-user> IMAGE_TAG=<build number>.
+images:
+  - name: booking-service
+    newName: smart-transit/booking-service
+    newTag: local
+  - name: validation-service
+    newName: smart-transit/validation-service
+    newTag: local

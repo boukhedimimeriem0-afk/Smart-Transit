@@ -1,0 +1,83 @@
+# Validation Service: validates scanned tickets (port 8001).
+# Calls the Booking Service at BOOKING_SERVICE_URL=http://booking-service:8000 (ConfigMap).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: validation-service
+  namespace: smart-transit
+  labels:
+    app: validation-service
+    app.kubernetes.io/part-of: smart-transit
+spec:
+  replicas: 2
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: validation-service
+  template:
+    metadata:
+      labels:
+        app: validation-service
+        app.kubernetes.io/part-of: smart-transit
+    spec:
+      containers:
+        - name: validation-service
+          # Name and tag are set in kustomization.yaml (images:).
+          image: validation-service
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8001
+          envFrom:
+            - configMapRef:
+                name: smart-transit-config
+          env:
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: smart-transit-db
+                  key: DB_PASSWORD
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: validation-service
+  namespace: smart-transit
+  labels:
+    app: validation-service
+    app.kubernetes.io/part-of: smart-transit
+spec:
+  type: NodePort
+  selector:
+    app: validation-service
+  ports:
+    - name: http
+      port: 8001
+      targetPort: http
+      nodePort: 30081
