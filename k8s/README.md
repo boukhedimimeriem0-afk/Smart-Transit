@@ -48,14 +48,23 @@ echo "http://$(minikube ip):30081/docs"   # Validation Service (Swagger)
 
 ## Deploy images from Docker Hub (Jenkins, Student 4)
 
-`deploy.sh` takes the image names and tag from two variables, so the Jenkins `Deploy` stage only needs:
+`deploy.sh` reads the same variables as the `Jenkinsfile` (`DOCKERHUB_USER`, `BOOKING_IMAGE`,
+`VALIDATION_IMAGE`, `IMAGE_TAG`), so the Jenkins `Deploy` stage only needs:
 
-```bash
-IMAGE_PREFIX=<dockerhub-user> IMAGE_TAG=<tag> ./k8s/deploy.sh
+```groovy
+stage('Deploy') {
+    steps {
+        sh './k8s/deploy.sh'
+    }
+}
 ```
 
-This deploys `<dockerhub-user>/booking-service:<tag>` and `<dockerhub-user>/validation-service:<tag>`.
-Image names to agree on with Student 4: `booking-service` and `validation-service`.
+With the current `Jenkinsfile` this deploys `meriemboukhedimi172/smart-transit-booking:<commit>` and
+`meriemboukhedimi172/smart-transit-validation:<commit>`, the images pushed by the `Push Images` stage.
+Both Docker Hub repositories are public, so no image pull secret is needed.
+The Jenkins agent needs `kubectl` and access to the cluster (a kubeconfig).
+
+By hand: `DOCKERHUB_USER=<user> BOOKING_IMAGE=<name> VALIDATION_IMAGE=<name> IMAGE_TAG=<tag> ./k8s/deploy.sh`.
 
 ## Scaling and recovery checks
 

@@ -12,8 +12,8 @@ resources:
   - 05-hpa.yaml
 
 # Image names and tags. Local Minikube: images built inside Minikube (tag "local").
-# Jenkins / Docker Hub: deploy.sh overrides them with IMAGE_PREFIX and IMAGE_TAG,
-# e.g. IMAGE_PREFIX=<dockerhub-user> IMAGE_TAG=<build number>.
+# Jenkins / Docker Hub: deploy.sh overrides them with the Jenkinsfile variables
+# DOCKERHUB_USER, BOOKING_IMAGE, VALIDATION_IMAGE and IMAGE_TAG.
 images:
   - name: booking-service
     newName: smart-transit/booking-service
