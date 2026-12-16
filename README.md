@@ -1,162 +1,168 @@
-# \# Smart Transit and QR Ticketing System
+# Smart Transit and QR Ticketing System
 
-# 
+## 1. Project Overview
 
-# \## 1. Project Overview
+Smart Transit and QR Ticketing System is a distributed application designed to manage public transportation ticket bookings and QR code validation.
 
-# 
+The system allows users to book tickets, receive QR codes, and validate their tickets during transportation.
 
-# Smart Transit and QR Ticketing System is a distributed application designed to manage public transportation ticket bookings and QR code validation.
+## 2. Main Features
 
-# 
+- Ticket booking management.
+- QR code generation for booked tickets.
+- QR code validation.
+- Prevention of duplicate ticket validation.
+- Persistent storage using PostgreSQL.
 
-# The system allows users to book tickets, receive QR codes, and validate their tickets during transportation.
+## 3. Technologies
 
-# 
+| Technology | Purpose |
+|---|---|
+| Python / FastAPI | Backend services |
+| PostgreSQL | Database |
+| Docker | Application containerization |
+| Docker Compose | Multi-container management |
+| Git / GitHub | Version control and collaboration |
+| Jenkins | CI/CD automation |
+| Docker Hub | Container image registry |
+| Kubernetes (Minikube) | Application orchestration |
 
-# \## 2. Main Features
+## 4. System Architecture
 
-# 
+The application is organized into two main services:
 
-# \- Ticket booking management.
+- **Booking Service:** manages bookings and generates QR codes.
+- **Validation Service:** validates QR tickets and prevents duplicate use.
 
-# \- QR code generation for booked tickets.
+PostgreSQL is used for persistent data storage.
 
-# \- QR code validation.
+## 5. Project Structure
 
-# \- Prevention of duplicate ticket validation.
+```text
+Smart-Transit/
+├── booking-service/
+├── validation-service/
+├── db/
+├── k8s/
+├── docs/
+├── docker-compose.yml
+├── Jenkinsfile
+├── README.md
+└── .gitignore
+```
 
-# \- Persistent storage using PostgreSQL.
+## 6. CI/CD Workflow
 
-# 
+1. Developers push code to GitHub.
+2. Jenkins retrieves the source code.
+3. Jenkins builds the application and runs tests.
+4. Docker images are built and tagged.
+5. Images are published to Docker Hub.
+6. Kubernetes deploys the application.
 
-# \## 3. Technologies
+## 7. Team Organization
 
-# 
+| Student | Responsibility |
+|---|---|
+| Student 1 | Application and API development |
+| Student 2 | Database and PostgreSQL |
+| Student 3 | Docker and Docker Compose |
+| Student 4 | GitHub, Jenkins and CI/CD |
+| Student 5 | Kubernetes and monitoring |
 
-# | Technology | Purpose |
+## 8. Repository Branches
 
-# |---|---|
+- `main`: protected main branch.
+- `dev`: development and integration branch.
 
-# | Python / FastAPI | Backend services |
+Changes should be submitted through Pull Requests before merging into `main`.
 
-# | PostgreSQL | Database |
+## 9. Project Status
 
-# | Docker | Application containerization |
+Currently under development.
 
-# | Docker Compose | Multi-container management |
+## 10. Docker Setup and Execution
 
-# | Git / GitHub | Version control and collaboration |
+### Prerequisites
 
-# | Jenkins | CI/CD automation |
+Make sure the following tools are installed:
 
-# | Docker Hub | Container image registry |
+- Docker Desktop
+- Docker Compose
 
-# | Kubernetes (Minikube) | Application orchestration |
+### Environment Configuration
 
-# 
+Create a `.env` file in the project root directory.
 
-# \## 4. System Architecture
+Configure the following database variables:
 
-# 
+```env
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=transit
+DB_USER=transit
+DB_PASSWORD=your_password
+BOOKING_SERVICE_URL=http://booking-service:8000
+```
 
-# The application is organized into two main services:
+Replace `your_password` with your own database password.
 
-# 
+**Important:** Do not commit the `.env` file to GitHub. Keep database credentials private.
 
-# \- \*\*Booking Service:\*\* manages bookings and generates QR codes.
+### Build and Start the Application
 
-# \- \*\*Validation Service:\*\* validates QR tickets and prevents duplicate use.
+From the project root directory, run:
 
-# 
+```bash
+docker compose up -d --build
+```
 
-# PostgreSQL is used for persistent data storage.
+This command builds the Docker images and starts the following services:
 
-# 
+- PostgreSQL Database
+- Booking Service
+- Validation Service
 
-# \## 5. Project Structure
+### Check Running Containers
 
-# 
+To check the status of the containers, run:
 
-# ```text
+```bash
+docker compose ps
+```
 
-# Smart-Transit/
+Make sure all three services are running and PostgreSQL reports a healthy status.
 
-# ├── booking-service/
+### Access the APIs
 
-# ├── validation-service/
+Once the containers are running, access the interactive API documentation:
 
-# ├── db/
+- **Booking API:** http://localhost:8000/docs
+- **Validation API:** http://localhost:8001/docs
 
-# ├── k8s/
+### Health Checks
 
-# ├── docs/
+The health endpoints can be accessed using:
 
-# ├── Jenkinsfile
+- Booking Service: http://localhost:8000/health
+- Validation Service: http://localhost:8001/health
 
-# ├── README.md
+A successful response should contain `"status": "ok"`.
 
-# └── .gitignore
+### Stop the Application
 
-# ```
+To stop and remove the containers and network, run:
 
-# 
+```bash
+docker compose down
+```
 
-# \## 6. CI/CD Workflow
+The PostgreSQL database volume is preserved, so the stored data remains available when the application is started again.
 
-# 
+To remove the database volume and its stored data as well, run:
 
-# 1\. Developers push code to GitHub.
+```bash
+docker compose down -v
+```
 
-# 2\. Jenkins retrieves the source code.
-
-# 3\. Jenkins builds the application and runs tests.
-
-# 4\. Docker images are built and tagged.
-
-# 5\. Images are published to Docker Hub.
-
-# 6\. Kubernetes deploys the application.
-
-# 
-
-# \## 7. Team Organization
-
-# 
-
-# | Student | Responsibility |
-
-# |---|---|
-
-# | Student 1 | Application and API development |
-
-# | Student 2 | Database and PostgreSQL |
-
-# | Student 3 | Docker and Docker Compose |
-
-# | Student 4 | GitHub, Jenkins and CI/CD |
-
-# | Student 5 | Kubernetes and monitoring |
-
-# 
-
-# \## 8. Repository Branches
-
-# 
-
-# \- `main`: protected main branch.
-
-# \- `dev`: development and integration branch.
-
-# 
-
-# Changes should be submitted through Pull Requests before merging into `main`.
-
-# 
-
-# \## 9. Project Status
-
-# 
-
-# Currently under development.
-
+**Warning:** The `-v` option deletes the persistent database volume and its data.
