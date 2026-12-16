@@ -59,7 +59,7 @@ images:
 EOF
 kubectl apply -k "$overlay"
 
-kubectl -n "$NS" rollout status statefulset/db --timeout=300s
-kubectl -n "$NS" rollout status deployment/booking-service --timeout=300s
-kubectl -n "$NS" rollout status deployment/validation-service --timeout=300s
+kubectl -n "$NS" rollout status statefulset/db --timeout=600s
+kubectl -n "$NS" rollout status deployment/booking-service --timeout=600s
+kubectl -n "$NS" rollout status deployment/validation-service --timeout=600s
 kubectl -n "$NS" get pods,svc,hpa
