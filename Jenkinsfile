@@ -75,6 +75,17 @@ pipeline {
                 }
             }
         }
+
+        stage('Deploy') {
+            steps {
+                withCredentials([file(
+                    credentialsId: 'kubeconfig',
+                    variable: 'KUBECONFIG'
+                )]) {
+                    sh './k8s/deploy.sh'
+                }
+            }
+        }
     }
 
     post {
