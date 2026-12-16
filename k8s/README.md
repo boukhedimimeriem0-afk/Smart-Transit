@@ -29,6 +29,7 @@ Namespace `monitoring` (optional): Prometheus + Grafana from `kube-prometheus-st
 | `secret.example.yaml` | shape of the Secret (example only, not applied) |
 | `deploy.sh` | creates the Secret and `db-init`, applies everything, waits for the rollout |
 | `minikube-build.sh` | builds both images inside Minikube (no Docker Hub needed) |
+| `setup-minikube.sh` | installs and starts Minikube on the Jenkins VM and writes the kubeconfig for Jenkins |
 | `monitoring/` | Prometheus + Grafana install script and values |
 
 ## Run on Minikube
@@ -42,29 +43,46 @@ minikube start --driver=docker --cpus=3 --memory=5120 --addons=metrics-server
 Open the services:
 
 ```bash
-echo "http://$(minikube ip):30080/docs"   # Booking Service (Swagger)
-echo "http://$(minikube ip):30081/docs"   # Validation Service (Swagger)
-```
-
-## Deploy images from Docker Hub (Jenkins, Student 4)
+echo "http://$(minikube ip):30080/doc## Deploy images from Docker Hub (Jenkins, Student 4)
 
 `deploy.sh` reads the same variables as the `Jenkinsfile` (`DOCKERHUB_USER`, `BOOKING_IMAGE`,
-`VALIDATION_IMAGE`, `IMAGE_TAG`), so the Jenkins `Deploy` stage only needs:
+`VALIDATION_IMAGE`, `IMAGE_TAG`). With the current `Jenkinsfile` it deploys
+`meriemboukhedimi172/smart-transit-booking:<commit>` and `meriemboukhedimi172/smart-transit-validation:<commit>`,
+the images pushed by the `Push Images` stage. Both Docker Hub repositories are public, so no image pull secret is needed.
+
+### 1. Cluster on the Jenkins VM
+
+Jenkins must reach the cluster, so Minikube runs on the same VM as Jenkins. As the normal VM user, from the
+repository root:
+
+```bash
+bash k8s/setup-minikube.sh
+```
+
+It checks the VM (2 CPUs and 4 GB of RAM at least), installs `kubectl` and `minikube` if needed, starts the cluster
+with `metrics-server`, creates the namespace and the database Secret, writes `~/kubeconfig-jenkins` and checks that
+Jenkins can use it. It works whether Jenkins runs as a service or in a Docker container on the VM.
+After each VM restart, run `minikube start` before running the pipeline.
+
+### 2. Jenkins
+
+1. *Manage Jenkins > Credentials > Add credentials*: kind **Secret file**, file `~/kubeconfig-jenkins`,
+   ID `kubeconfig`. Then delete `~/kubeconfig-jenkins` from the VM.
+2. Add the `Deploy` stage after `Push Images`:
 
 ```groovy
 stage('Deploy') {
     steps {
-        sh './k8s/deploy.sh'
+        withCredentials([file(credentialsId: 'kubeconfig', variable: 'KUBECONFIG')]) {
+            sh 'bash k8s/deploy.sh'
+        }
     }
 }
 ```
 
-With the current `Jenkinsfile` this deploys `meriemboukhedimi172/smart-transit-booking:<commit>` and
-`meriemboukhedimi172/smart-transit-validation:<commit>`, the images pushed by the `Push Images` stage.
-Both Docker Hub repositories are public, so no image pull secret is needed.
-The Jenkins agent needs `kubectl` and access to the cluster (a kubeconfig).
-
 By hand: `DOCKERHUB_USER=<user> BOOKING_IMAGE=<name> VALIDATION_IMAGE=<name> IMAGE_TAG=<tag> ./k8s/deploy.sh`.
+
+y hand: `DOCKERHUB_USER=<user> BOOKING_IMAGE=<name> VALIDATION_IMAGE=<name> IMAGE_TAG=<tag> ./k8s/deploy.sh`.
 
 ## Scaling and recovery checks
 
