@@ -161,5 +161,4 @@ Tested end to end with `docker compose up --build` on `dev`.
 | Start command | `uvicorn app.main:app --host 0.0.0.0 --port 8000` | `uvicorn app.main:app --host 0.0.0.0 --port 8001` |
 | Tests (no database needed) | `cd booking-service && pytest` | `cd validation-service && pytest` |
 
-`VALIDATION_SERVICE_URL`, listed in `docs/contract.md`, is not read by any service: nothing calls the Validation Service internally.
 The Kubernetes Service names must be `booking-service`, `validation-service` and `db` so these values work unchanged.
