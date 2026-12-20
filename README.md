@@ -1,1 +1,219 @@
-# Smart-Transit
+# Smart Transit and QR Ticketing System
+
+## 1. Project Overview
+
+Smart Transit and QR Ticketing System is a distributed application designed to manage public transportation ticket bookings and QR code validation.
+
+The system allows users to book tickets, receive QR codes, and validate their tickets during transportation.
+
+## 2. Main Features
+
+- Ticket booking management.
+- QR code generation for booked tickets.
+- QR code validation.
+- Prevention of duplicate ticket validation.
+- Persistent storage using PostgreSQL.
+
+## 3. Technologies
+
+| Technology | Purpose |
+|---|---|
+| Python / FastAPI | Backend services |
+| PostgreSQL | Database |
+| Docker | Application containerization |
+| Docker Compose | Multi-container management |
+| Git / GitHub | Version control and collaboration |
+| Jenkins | CI/CD automation |
+| Docker Hub | Container image registry |
+| Kubernetes (Minikube) | Application orchestration |
+
+## 4. System Architecture
+
+The application is organized into two main services:
+
+- **Booking Service:** manages bookings and generates QR codes.
+- **Validation Service:** validates QR tickets and prevents duplicate use.
+
+PostgreSQL is used for persistent data storage.
+
+## 5. Project Structure
+
+```text
+Smart-Transit/
+├── booking-service/
+├── validation-service/
+├── db/
+├── k8s/
+├── docs/
+├── docker-compose.yml
+├── Jenkinsfile
+├── README.md
+└── .gitignore
+```
+
+## 6. CI/CD Workflow
+
+1. Developers push code to GitHub.
+2. Jenkins retrieves the source code.
+3. Jenkins builds the application and runs tests.
+4. Docker images are built and tagged.
+5. Images are published to Docker Hub.
+6. Kubernetes deploys the application.
+
+## 7. Team Organization
+
+| Student | Responsibility |
+|---|---|
+| Student 1 | Application and API development |
+| Student 2 | Database and PostgreSQL |
+| Student 3 | Docker and Docker Compose |
+| Student 4 | GitHub, Jenkins and CI/CD |
+| Student 5 | Kubernetes and monitoring |
+
+## 8. Repository Branches
+
+- `main`: protected main branch.
+- `dev`: development and integration branch.
+
+Changes should be submitted through Pull Requests before merging into `main`.
+
+## 9. Project Status
+
+All the parts of the project are implemented and tested: the two FastAPI services, the PostgreSQL database, Docker Compose, the Jenkins pipeline (Test, Build, Push, Deploy) and the Kubernetes deployment with monitoring.
+
+## 10. Docker Setup and Execution
+
+### Prerequisites
+
+Make sure the following tools are installed:
+
+- Docker Desktop
+- Docker Compose
+
+### Environment Configuration
+
+Create a `.env` file in the project root directory.
+
+Configure the following database variables:
+
+```env
+DB_HOST=db
+DB_PORT=5432
+DB_NAME=transit
+DB_USER=transit
+DB_PASSWORD=your_password
+BOOKING_SERVICE_URL=http://booking-service:8000
+```
+
+Replace `your_password` with your own database password.
+
+**Important:** Do not commit the `.env` file to GitHub. Keep database credentials private.
+
+### Build and Start the Application
+
+From the project root directory, run:
+
+```bash
+docker compose up -d --build
+```
+
+This command builds the Docker images and starts the following services:
+
+- PostgreSQL Database
+- Booking Service
+- Validation Service
+
+### Check Running Containers
+
+To check the status of the containers, run:
+
+```bash
+docker compose ps
+```
+
+Make sure all three services are running and PostgreSQL reports a healthy status.
+
+### Access the APIs
+
+Once the containers are running, access the interactive API documentation:
+
+- **Booking API:** http://localhost:8000/docs
+- **Validation API:** http://localhost:8001/docs
+
+### Health Checks
+
+The health endpoints can be accessed using:
+
+- Booking Service: http://localhost:8000/health
+- Validation Service: http://localhost:8001/health
+
+A successful response should contain `"status": "ok"`.
+
+### Stop the Application
+
+To stop and remove the containers and network, run:
+
+```bash
+docker compose down
+```
+
+The PostgreSQL database volume is preserved, so the stored data remains available when the application is started again.
+
+To remove the database volume and its stored data as well, run:
+
+```bash
+docker compose down -v
+```
+
+**Warning:** The `-v` option deletes the persistent database volume and its data.
+
+## 11. Kubernetes Deployment and Monitoring
+
+The application runs on a Kubernetes cluster (Minikube). The manifests are in the `k8s/` folder; full details are in `k8s/README.md`.
+
+### Deployed resources
+
+Everything runs in the `smart-transit` namespace:
+
+| Component | Kubernetes object | Details |
+|---|---|---|
+| Booking Service | Deployment + NodePort Service | 2 replicas, port 8000, NodePort 30080 |
+| Validation Service | Deployment + NodePort Service | 2 replicas, port 8001, NodePort 30081 |
+| PostgreSQL | StatefulSet + Service | `postgres:16-alpine`, 1 Gi persistent volume |
+| Configuration | ConfigMap + Secret | the database password is generated by `deploy.sh` and never committed |
+| Autoscaling | HorizontalPodAutoscaler | 2 to 5 replicas per service, CPU target 70 % |
+
+Each service has a liveness probe on `/health` and a readiness probe on `/ready`, CPU and memory limits, and rolling updates without downtime.
+
+### Deployment
+
+Jenkins deploys automatically after pushing the images to Docker Hub (`Deploy` stage, `k8s/deploy.sh`), with the commit ID as image tag. To deploy by hand:
+
+```bash
+minikube start
+bash k8s/deploy.sh
+kubectl -n smart-transit get pods,svc,hpa
+```
+
+The services are then available at `http://<minikube-ip>:30080` (Booking) and `http://<minikube-ip>:30081` (Validation).
+
+### Scaling and recovery
+
+- **Scaling:** the HorizontalPodAutoscaler adds pods when CPU usage goes above 70 %. To force more replicas, raise its minimum (a `kubectl scale` would be reverted by the autoscaler):
+
+  ```bash
+  kubectl -n smart-transit patch hpa booking-service -p '{"spec":{"minReplicas":4}}'
+  ```
+
+- **Self-healing:** a deleted or crashed pod is recreated automatically by its Deployment.
+- **Persistence:** the database data is stored on a persistent volume, so bookings survive a restart of the `db-0` pod. While the database is down, the services answer `503` on `/ready` and Kubernetes stops sending them traffic.
+
+### Monitoring
+
+Prometheus and Grafana are installed in the `monitoring` namespace with `kube-prometheus-stack`:
+
+```bash
+bash k8s/monitoring/install.sh
+```
+
+Grafana is then available at `http://<minikube-ip>:30300` (user `admin`, password in the `grafana-admin` Secret). It shows the CPU and memory usage of every pod (dashboard *Kubernetes / Compute Resources / Namespace (Pods)*, namespace `smart-transit`). The Validation Service also exposes business counters on `GET /stats`.

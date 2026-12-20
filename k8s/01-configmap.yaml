@@ -1,0 +1,15 @@
+# Non-secret settings shared by the services (docs/api-contract.md, "Environment variables").
+# The database password is in the Secret "smart-transit-db" (see secret.example.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smart-transit-config
+  namespace: smart-transit
+  labels:
+    app.kubernetes.io/part-of: smart-transit
+data:
+  DB_HOST: db
+  DB_PORT: "5432"
+  DB_NAME: transit
+  DB_USER: transit
+  BOOKING_SERVICE_URL: http://booking-service:8000
