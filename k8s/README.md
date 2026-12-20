@@ -43,7 +43,11 @@ minikube start --driver=docker --cpus=3 --memory=5120 --addons=metrics-server
 Open the services:
 
 ```bash
-echo "http://$(minikube ip):30080/doc## Deploy images from Docker Hub (Jenkins, Student 4)
+echo "http://$(minikube ip):30080/docs"   # Booking Service (Swagger)
+echo "http://$(minikube ip):30081/docs"   # Validation Service (Swagger)
+```
+
+## Deploy images from Docker Hub (Jenkins, Student 4)
 
 `deploy.sh` reads the same variables as the `Jenkinsfile` (`DOCKERHUB_USER`, `BOOKING_IMAGE`,
 `VALIDATION_IMAGE`, `IMAGE_TAG`). With the current `Jenkinsfile` it deploys
@@ -82,12 +86,10 @@ stage('Deploy') {
 
 By hand: `DOCKERHUB_USER=<user> BOOKING_IMAGE=<name> VALIDATION_IMAGE=<name> IMAGE_TAG=<tag> ./k8s/deploy.sh`.
 
-y hand: `DOCKERHUB_USER=<user> BOOKING_IMAGE=<name> VALIDATION_IMAGE=<name> IMAGE_TAG=<tag> ./k8s/deploy.sh`.
-
 ## Scaling and recovery checks
 
 ```bash
-kubectl -n smart-transit scale deployment booking-service --replicas=4   # manual scaling
+kubectl -n smart-transit patch hpa booking-service -p '{"spec":{"minReplicas":4}}'   # more replicas (kubectl scale is reverted by the HPA)
 kubectl -n smart-transit delete pod -l app=booking-service               # pods are recreated
 kubectl -n smart-transit delete pod db-0                                 # data survives (PVC)
 kubectl -n smart-transit get hpa                                         # autoscaling status
